@@ -21,23 +21,44 @@ remember after one hearing; 4) brisk, first-day-of-the-working-week feel;
 
 The program writes the chosen word to /output/entry.txt.
 Gate: UTF-8 text, 1 to 20 characters, not only whitespace, single word.
+Revision note: this version adds a strict gate guard (alphabetic only,
+1–20 chars, single word) and verifies the written file round-trips
+byte-exact before exiting 0.
 """
 
 import os
 import sys
 
 WORD = "Dawnday"
+OUTDIR = "/output"
+FILENAME = "entry.txt"
+
+
+def valid(word):
+    """Strict gate guard: one alphabetic word, 1–20 characters."""
+    if not word or len(word) > 20:
+        return False
+    if any(ch.isspace() for ch in word):
+        return False
+    if not word.isalpha():
+        return False
+    return True
 
 
 def main():
-    if not WORD or len(WORD) > 20 or any(ch.isspace() for ch in WORD):
+    if not valid(WORD):
         print("invalid entry word: %r" % WORD, file=sys.stderr)
         return 1
-    outdir = "/output"
-    os.makedirs(outdir, exist_ok=True)
-    path = os.path.join(outdir, "entry.txt")
+    os.makedirs(OUTDIR, exist_ok=True)
+    path = os.path.join(OUTDIR, FILENAME)
     with open(path, "w", encoding="utf-8") as f:
         f.write(WORD)
+    with open(path, "r", encoding="utf-8") as f:
+        back = f.read()
+    if back != WORD:
+        print("round-trip mismatch: wrote %r, read back %r" % (WORD, back),
+              file=sys.stderr)
+        return 1
     print("wrote %r (%d chars) to %s" % (WORD, len(WORD), path))
     return 0
 
